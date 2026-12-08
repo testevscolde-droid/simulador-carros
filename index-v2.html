@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexTuning Studio — Simulador Automotivo, V-Max & Orçamento</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090b10;
+      color: #f1f5f9;
+    }
+    .font-racing {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ef4444; }
+    .glow-red { box-shadow: 0 0 25px rgba(239, 68, 68, 0.25); }
+    .glow-cyan { box-shadow: 0 0 20px rgba(34, 211, 238, 0.2); }
+    @keyframes pulse-fast {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .shift-flash { animation: pulse-fast 0.18s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-500 selection:text-white">
+
+  <!-- TOPBAR -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center shadow-lg shadow-red-600/20">
+          <i data-lucide="gauge" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-racing font-bold text-xl tracking-wider uppercase text-white flex items-center gap-2">
+            Apex<span class="text-red-500">Tuning</span> <span class="text-xs bg-slate-800 text-cyan-400 px-2 py-0.5 rounded font-mono">PRO SIM</span>
+          </h1>
+          <p class="text-xs text-slate-400">Garagem Global • Dinamômetro & V-Max • Orçamento Real</p>
+        </div>
+      </div>
+
+      <!-- STEPPER DE NAVEGAÇÃO -->
+      <nav class="flex items-center gap-1 sm:gap-2 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button onclick="setScreen('garage')" id="nav-garage" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="car" class="w-4 h-4"></i> <span>1. Garagem</span>
+        </button>
+        <button onclick="setScreen('mods')" id="nav-mods" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="wrench" class="w-4 h-4"></i> <span>2. Modificações</span>
+        </button>
+        <button onclick="setScreen('test')" id="nav-test" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="flame" class="w-4 h-4"></i> <span>3. Teste V-Max</span>
+        </button>
+        <button onclick="setScreen('report')" id="nav-report" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="dollar-sign" class="w-4 h-4"></i> <span>4. Orçamento</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- BARRA DE TELEMETRIA AO VIVO -->
+    <div class="bg-slate-900/70 border-t border-slate-800/70 px-4 py-2">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-400">Projeto:</span>
+          <strong id="hud-car-name" class="text-white font-racing text-sm uppercase">VW Gol GTI</strong>
+          <span id="hud-car-drive" class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400 font-mono text-[11px]">FWD</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 sm:gap-6 font-mono">
+          <div>
+            <span class="text-slate-400">Potência:</span>
+            <strong id="hud-hp" class="text-emerald-400 text-sm">120 cv</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">Torque:</span>
+            <strong id="hud-tq" class="text-amber-400 text-sm">17.5 kgfm</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">Peso:</span>
+            <strong id="hud-weight" class="text-slate-200 text-sm">980 kg</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">V-Max Est.:</span>
+            <strong id="hud-vmax" class="text-red-400 text-sm">195 km/h</strong>
+          </div>
+          <div>
+            <span class="text-slate-400">Investimento:</span>
+            <strong id="hud-cost" class="text-cyan-400 text-sm">R$ 0</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TELA 1: GARAGEM ==================== -->
+    <section id="screen-garage" class="space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-racing text-2xl sm:text-3xl font-bold uppercase text-white">Escolha seu Veículo Base</h2>
+          <p class="text-slate-400 text-sm">Selecione um carro real da nossa garagem ou configure qualquer veículo do mundo.</p>
+        </div>
+
+        <!-- Filtro de Categoria -->
+        <div class="flex flex-wrap gap-1.5" id="cat-filters"></div>
+      </div>
+
+      <!-- Card de Carro Personalizado -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-red-950/30 border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 text-red-400 font-racing uppercase font-bold text-sm mb-1">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Modo Livre — Qualquer Carro do Mundo
+            </div>
+            <h3 class="text-lg font-bold text-white">Não achou seu carro? Cadastre as especificações dele agora</h3>
+          </div>
+          <button onclick="toggleCustomForm()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition self-start lg:self-auto">
+            Configurar Carro Personalizado
+          </button>
+        </div>
+
+        <div id="custom-car-form" class="hidden mt-5 pt-5 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Marca e Modelo</label>
+            <input id="cust-name" type="text" value="Fiat Marea Turbo 2.0 20v" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Potência Original (cv)</label>
+            <input id="cust-hp" type="number" value="182" min="30" max="3000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Torque (kgfm)</label>
+            <input id="cust-tq" type="number" step="0.5" value="27.0" min="5" max="400" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Peso (kg)</label>
+            <input id="cust-weight" type="number" value="1310" min="300" max="5000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">V-Max Original (km/h)</label>
+            <input id="cust-vmax" type="number" value="227" min="80" max="500" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tração</label>
+            <select id="cust-drive" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 outline-none">
+              <option value="FWD">FWD (Dianteira)</option>
+              <option value="RWD">RWD (Traseira)</option>
+              <option value="AWD">AWD (Integral 4x4)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-5 flex items-end">
+            <button onclick="applyCustomCar()" class="w-full sm:w-auto px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">
+              Usar Este Carro e Ir para Modificações →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid de Carros -->
+      <div id="cars-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== TELA 2: MODIFICAÇÕES & TUNING ==================== -->
+    <section id="screen-mods" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Coluna Esquerda: Visualizador + Ficha + Tuning -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <span id="mod-car-cat" class="text-xs uppercase tracking-wider text-red-400 font-semibold">Populares</span>
+                <h2 id="mod-car-title" class="font-racing text-2xl font-bold text-white">VW Gol GTI</h2>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs text-slate-400">Cor:</span>
+                <button onclick="setCarColor('#ef4444')" class="w-5 h-5 rounded-full bg-red-500 border border-white/30"></button>
+                <button onclick="setCarColor('#06b6d4')" class="w-5 h-5 rounded-full bg-cyan-500 border border-white/30"></button>
+                <button onclick="setCarColor('#eab308')" class="w-5 h-5 rounded-full bg-yellow-500 border border-white/30"></button>
+                <button onclick="setCarColor('#10b981')" class="w-5 h-5 rounded-full bg-emerald-500 border border-white/30"></button>
+                <button onclick="setCarColor('#a855f7')" class="w-5 h-5 rounded-full bg-purple-500 border border-white/30"></button>
+                <button onclick="setCarColor('#f8fafc')" class="w-5 h-5 rounded-full bg-slate-100 border border-white/30"></button>
+              </div>
+            </div>
+
+            <!-- Visualizador SVG Dinâmico -->
+            <div class="bg-gradient-to-b from-slate-950 to-slate-900 rounded-xl border border-slate-800/80 p-3 h-44 flex items-center justify-center relative overflow-hidden">
+              <div class="absolute inset-x-0 bottom-4 h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent"></div>
+              <div id="car-svg-container" class="w-full h-full"></div>
+            </div>
+
+            <!-- Comparativo Rápido -->
+            <div class="grid grid-cols-4 gap-2 mt-4 text-center">
+              <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Potência</div>
+                <div id="stat-hp" class="font-racing font-bold text-base text-emerald-400">120 cv</div>
+                <div id="stat-hp-diff" class="text-[10px] text-slate-500">Orig: 120</div>
+              </div>
+              <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">Peso</div>
+                <div id="stat-weight" class="font-racing font-bold text-base text-white">980 kg</div>
+                <div id="stat-weight-diff" class="text-[10px] text-slate-500">Orig: 980</div>
+              </div>
+              <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">0-100 km/h</div>
+                <div id="stat-0100" class="font-racing font-bold text-base text-cyan-400">8.5 s</div>
+                <div class="text-[10px] text-slate-500">Estimado</div>
+              </div>
+              <div class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
+                <div class="text-[11px] text-slate-400">V-Max</div>
+                <div id="stat-vmax" class="font-racing font-bold text-base text-red-400">195 km/h</div>
+                <div id="stat-vmax-diff" class="text-[10px] text-slate-500">Orig: 195</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Presets Rápidos -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="font-racing text-sm uppercase font-bold text-slate-300">Builds Prontas (1 Clique)</h3>
+              <button onclick="clearAllMods()" class="text-xs text-red-400 hover:underline">Limpar Tudo</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button onclick="applyPreset('topSpeed')" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left transition">
+                <div class="text-xs font-bold text-red-400">Top Speed</div>
+                <div class="text-[10px] text-slate-400">Velocidade máxima</div>
+              </button>
+              <button onclick="applyPreset('drag')" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left transition">
+                <div class="text-xs font-bold text-amber-400">Arrancada 402m</div>
+                <div class="text-[10px] text-slate-400">Turbo + Drag Radial</div>
+              </button>
+              <button onclick="applyPreset('track')" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left transition">
+                <div class="text-xs font-bold text-cyan-400">Pista / Track</div>
+                <div class="text-[10px] text-slate-400">Aero + Semi-Slick</div>
+              </button>
+              <button onclick="applyPreset('drift')" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left transition">
+                <div class="text-xs font-bold text-purple-400">Drift Spec</div>
+                <div class="text-[10px] text-slate-400">Ângulo + LSD</div>
+              </button>
+              <button onclick="applyPreset('street')" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-left transition">
+                <div class="text-xs font-bold text-emerald-400">Rua Stage 2</div>
+                <div class="text-[10px] text-slate-400">Equilibrado diário</div>
+              </button>
+              <button onclick="applyPreset('maxOut')" class="p-2 rounded-lg bg-gradient-to-r from-red-950 to-amber-950 hover:opacity-90 border border-red-800/60 text-left transition">
+                <div class="text-xs font-bold text-white">🔥 Full Insano</div>
+                <div class="text-[10px] text-amber-300">Tudo no máximo</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ajuste Fino (Tuning ECU & Câmbio) -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <h3 class="font-racing text-sm uppercase font-bold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i> Ajuste Fino (Dinamômetro & Câmbio)
+            </h3>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">Pressão de Turbo / Boost</span>
+                <span id="lbl-boost" class="font-mono text-amber-400">1.0 bar</span>
+              </div>
+              <input id="tune-boost" type="range" min="0.4" max="3.0" step="0.1" value="1.0" oninput="updateTune()" class="w-full accent-amber-500" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">Relação Final de Marchas</span>
+                <span id="lbl-drive" class="font-mono text-cyan-400">3.50 (Equilibrada)</span>
+              </div>
+              <input id="tune-drive" type="range" min="2.6" max="4.4" step="0.1" value="3.5" oninput="updateTune()" class="w-full accent-cyan-500" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">Ângulo da Asa Traseira</span>
+                <span id="lbl-wing" class="font-mono text-red-400">10° (Baixo arrasto)</span>
+              </div>
+              <input id="tune-wing" type="range" min="0" max="40" step="2" value="10" oninput="updateTune()" class="w-full accent-red-500" />
+            </div>
+          </div>
+
+          <!-- Botão Principal: Concluir e Ir para Velocímetro -->
+          <button onclick="goToSpeedTest()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-racing font-bold text-lg uppercase tracking-wider shadow-xl glow-red transition flex items-center justify-center gap-2">
+            <i data-lucide="gauge" class="w-6 h-6"></i>
+            Concluir Modificações e Testar Velocidade Máxima
+          </button>
+        </div>
+
+        <!-- Coluna Direita: Catálogo Completo de Peças -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="font-racing text-xl font-bold uppercase text-white">Catálogo de Modificações</h3>
+            <span id="selected-count" class="text-xs bg-slate-800 text-cyan-400 px-3 py-1 rounded-full font-mono">0 peças instaladas</span>
+          </div>
+
+          <!-- Abas de Categorias -->
+          <div id="mod-tabs" class="flex flex-wrap gap-1.5 pb-4 border-b border-slate-800"></div>
+
+          <!-- Lista de Peças da Categoria -->
+          <div id="mods-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 max-h-[640px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 3: TESTE DE VELOCIDADE MÁXIMA ==================== -->
+    <section id="screen-test" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+          <div>
+            <span class="text-xs uppercase font-bold tracking-wider text-red-400">Pista de Testes • Reta Infinita</span>
+            <h2 id="test-car-title" class="font-racing text-2xl sm:text-3xl font-bold text-white">Teste de Velocidade Máxima</h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setScreen('mods')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">
+              ← Voltar e Ajustar Peças
+            </button>
+            <button onclick="setScreen('report')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition flex items-center gap-1.5">
+              <i data-lucide="dollar-sign" class="w-4 h-4"></i> Ver Orçamento Final
+            </button>
+          </div>
+        </div>
+
+        <!-- Alertas de Engenharia -->
+        <div id="engineering-warnings" class="mt-4 space-y-2"></div>
+
+        <!-- Painel Central do Velocímetro -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center mt-6">
+          <!-- Velocímetro SVG -->
+          <div class="lg:col-span-6 flex flex-col items-center">
+            <div class="relative w-72 h-72 sm:w-80 sm:h-80">
+              <svg viewBox="0 0 220 220" class="w-full h-full">
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#06b6d4" />
+                    <stop offset="55%" stop-color="#f59e0b" />
+                    <stop offset="100%" stop-color="#ef4444" />
+                  </linearGradient>
+                </defs>
+                <!-- Fundo do arco -->
+                <circle cx="110" cy="110" r="92" fill="none" stroke="#1e293b" stroke-width="16"
+                        stroke-dasharray="433 580" stroke-linecap="round" transform="rotate(135 110 110)" />
+                <!-- Progresso -->
+                <circle id="speed-arc" cx="110" cy="110" r="92" fill="none" stroke="url(#gaugeGrad)" stroke-width="16"
+                        stroke-dasharray="0 580" stroke-linecap="round" transform="rotate(135 110 110)" />
+                <!-- Centro -->
+                <text id="speed-display" x="110" y="102" text-anchor="middle" fill="#ffffff" font-size="44" font-weight="bold" class="font-racing">0</text>
+                <text x="110" y="122" text-anchor="middle" fill="#94a3b8" font-size="12" letter-spacing="2">KM/H</text>
+                <text id="mph-display" x="110" y="140" text-anchor="middle" fill="#22d3ee" font-size="11" class="font-mono">0 MPH</text>
+                <text id="gear-display" x="110" y="172" text-anchor="middle" fill="#f59e0b" font-size="16" font-weight="bold" class="font-racing">MARCHA N</text>
+              </svg>
+            </div>
+
+            <!-- Barra de RPM -->
+            <div class="w-full max-w-sm mt-2">
+              <div class="flex justify-between text-xs font-mono mb-1">
+                <span class="text-slate-400">ROTAÇÃO DO MOTOR</span>
+                <span id="rpm-display" class="text-amber-400 font-bold">900 RPM</span>
+              </div>
+              <div class="h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                <div id="rpm-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-600 transition-all duration-75" style="width: 10%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Telemetria e Controles -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">Recorde V-Max</div>
+                <div id="tele-record" class="font-racing text-xl font-bold text-red-400">0 km/h</div>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">0 – 100 km/h</div>
+                <div id="tele-0100" class="font-racing text-xl font-bold text-cyan-400">-- s</div>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">0 – 200 km/h</div>
+                <div id="tele-0200" class="font-racing text-xl font-bold text-amber-400">-- s</div>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">Meta Teórica</div>
+                <div id="tele-target" class="font-racing text-xl font-bold text-emerald-400">195 km/h</div>
+              </div>
+            </div>
+
+            <!-- Controles de Aceleração -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap gap-3">
+                <button id="btn-accelerate"
+                        onmousedown="startAccelerating()" onmouseup="stopAccelerating()" onmouseleave="stopAccelerating()"
+                        ontouchstart="startAccelerating()" ontouchend="stopAccelerating()"
+                        class="flex-1 py-4 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-racing font-bold text-lg uppercase tracking-wider transition select-none">
+                  Segurar Acelerador (Pé embaixo)
+                </button>
+                <button onclick="toggleAutoRun()" id="btn-autorun"
+                        class="px-5 py-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-racing font-bold text-sm uppercase transition">
+                  ▶ Puxada Automática
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-3">
+                <button onclick="triggerNitro()" id="btn-nitro"
+                        class="flex-1 py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-racing font-bold text-sm uppercase transition">
+                  ⚡ Acionar Nitro NOS (<span id="nitro-charges">0</span>)
+                </button>
+                <button onclick="resetSpeedTest()"
+                        class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition">
+                  Resetar Pista
+                </button>
+              </div>
+            </div>
+
+            <!-- Chamada para o Orçamento -->
+            <div class="bg-gradient-to-r from-emerald-950/60 to-slate-950 border border-emerald-800/50 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div>
+                <div class="text-xs text-emerald-400 font-semibold uppercase">Teste concluído?</div>
+                <div class="text-sm text-slate-200">Veja quanto custaria montar esse projeto na vida real.</div>
+              </div>
+              <button onclick="setScreen('report')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm whitespace-nowrap transition">
+                Ver Orçamento Completo →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 4: ORÇAMENTO FINAL ==================== -->
+    <section id="screen-report" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+          <div>
+            <span class="text-xs uppercase font-bold tracking-wider text-emerald-400">Relatório de Engenharia & Custos</span>
+            <h2 id="rep-car-title" class="font-racing text-2xl sm:text-3xl font-bold text-white">Orçamento do Projeto</h2>
+          </div>
+
+          <!-- Seletor de Padrão de Peças e Moeda -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 flex text-xs">
+              <button onclick="setPriceTier('budget')" id="tier-budget" class="tier-btn px-3 py-1.5 rounded-lg font-medium transition">Custo-Benefício</button>
+              <button onclick="setPriceTier('mid')" id="tier-mid" class="tier-btn px-3 py-1.5 rounded-lg font-medium transition">Intermediário</button>
+              <button onclick="setPriceTier('premium')" id="tier-premium" class="tier-btn px-3 py-1.5 rounded-lg font-medium transition">Top Importado</button>
+            </div>
+
+            <button onclick="toggleCurrency()" id="btn-currency" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-400 font-mono text-xs font-bold border border-slate-700">
+              Moeda: BRL (R$)
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Resumo Financeiro -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Valor Total em Peças</div>
+            <div id="rep-parts-cost" class="font-racing text-2xl font-bold text-white mt-1">R$ 0</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Mão de Obra Especializada (25%)</div>
+            <div id="rep-labor-cost" class="font-racing text-2xl font-bold text-amber-400 mt-1">R$ 0</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">Acerto em Dinamômetro / Mapa</div>
+            <div id="rep-dyno-cost" class="font-racing text-2xl font-bold text-cyan-400 mt-1">R$ 0</div>
+          </div>
+          <div class="bg-gradient-to-br from-emerald-950 to-slate-950 border border-emerald-700/60 rounded-2xl p-4">
+            <div class="text-xs text-emerald-300 font-semibold">INVESTIMENTO TOTAL ESTIMADO</div>
+            <div id="rep-total-cost" class="font-racing text-3xl font-bold text-emerald-400 mt-1">R$ 0</div>
+          </div>
+        </div>
+
+        <!-- Comparativo Original vs Modificado + Lista de Peças -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+          <!-- Ficha Comparativa -->
+          <div class="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="font-racing text-lg font-bold uppercase text-white">Antes vs. Depois</h3>
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Potência do Motor</span>
+                <span id="cmp-hp" class="font-mono font-bold text-emerald-400">120 cv → 120 cv</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Torque Estimado</span>
+                <span id="cmp-tq" class="font-mono font-bold text-amber-400">17.5 → 17.5 kgfm</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Peso Total</span>
+                <span id="cmp-weight" class="font-mono font-bold text-white">980 → 980 kg</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Relação Peso/Potência</span>
+                <span id="cmp-pw" class="font-mono font-bold text-cyan-400">8.1 → 8.1 kg/cv</span>
+              </div>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">0 a 100 km/h</span>
+                <span id="cmp-0100" class="font-mono font-bold text-purple-400">8.5 s</span>
+              </div>
+              <div class="flex justify-between py-2">
+                <span class="text-slate-400">Velocidade Máxima</span>
+                <span id="cmp-vmax" class="font-mono font-bold text-red-400">195 → 195 km/h</span>
+              </div>
+            </div>
+
+            <div class="pt-3 flex flex-wrap gap-2">
+              <button onclick="copyReport()" id="btn-copy" class="flex-1 py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copiar Orçamento
+              </button>
+              <button onclick="setScreen('mods')" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+                Editar Peças
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista Detalhada de Peças -->
+          <div class="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5">
+            <h3 class="font-racing text-lg font-bold uppercase text-white mb-3">Detalhamento das Modificações</h3>
+            <div id="rep-items-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== BASE DE CARROS ====================
+    const CARS = [
+      { id: 'gol-gti', name: 'VW Gol GTI 2.0', cat: 'Populares', hp: 120, torque: 17.5, weight: 980, drive: 'FWD', trans: 'Manual 5v', cd: 0.34, area: 1.90, vmax: 195 },
+      { id: 'uno-turbo', name: 'Fiat Uno Turbo i.e.', cat: 'Populares', hp: 118, torque: 17.8, weight: 920, drive: 'FWD', trans: 'Manual 5v', cd: 0.33, area: 1.85, vmax: 195 },
+      { id: 'opala', name: 'Chevrolet Opala 4.1', cat: 'Populares', hp: 171, torque: 33.0, weight: 1350, drive: 'RWD', trans: 'Manual 4v', cd: 0.42, area: 2.40, vmax: 190 },
+      { id: 'chevette', name: 'Chevrolet Chevette', cat: 'Populares', hp: 82, torque: 12.8, weight: 890, drive: 'RWD', trans: 'Manual 4v', cd: 0.38, area: 2.00, vmax: 160 },
+      { id: 'civic-si', name: 'Honda Civic Si K20', cat: 'Populares', hp: 192, torque: 19.2, weight: 1320, drive: 'FWD', trans: 'Manual 6v', cd: 0.29, area: 2.15, vmax: 235 },
+      { id: 'golf-gti', name: 'VW Golf GTI MK7', cat: 'Populares', hp: 230, torque: 35.7, weight: 1350, drive: 'FWD', trans: 'DSG 6v', cd: 0.30, area: 2.20, vmax: 250 },
+      { id: 'sandero-rs', name: 'Renault Sandero RS', cat: 'Populares', hp: 150, torque: 20.9, weight: 1161, drive: 'FWD', trans: 'Manual 6v', cd: 0.34, area: 2.10, vmax: 202 },
+
+      { id: 'r34', name: 'Nissan Skyline GT-R R34', cat: 'JDM', hp: 280, torque: 40.0, weight: 1560, drive: 'AWD', trans: 'Manual 6v', cd: 0.30, area: 2.10, vmax: 250 },
+      { id: 'r35', name: 'Nissan GT-R R35 Nismo', cat: 'JDM', hp: 600, torque: 66.5, weight: 1720, drive: 'AWD', trans: 'DCT 6v', cd: 0.26, area: 2.15, vmax: 315 },
+      { id: 'supra', name: 'Toyota Supra MK4 2JZ', cat: 'JDM', hp: 326, torque: 44.0, weight: 1550, drive: 'RWD', trans: 'Manual 6v', cd: 0.31, area: 2.05, vmax: 285 },
+      { id: 'rx7', name: 'Mazda RX-7 FD3S', cat: 'JDM', hp: 280, torque: 32.0, weight: 1270, drive: 'RWD', trans: 'Manual 5v', cd: 0.29, area: 1.95, vmax: 260 },
+      { id: 'evo', name: 'Mitsubishi Lancer Evo IX', cat: 'JDM', hp: 291, torque: 40.0, weight: 1470, drive: 'AWD', trans: 'Manual 6v', cd: 0.33, area: 2.15, vmax: 250 },
+      { id: 'gr-yaris', name: 'Toyota GR Yaris', cat: 'JDM', hp: 261, torque: 37.0, weight: 1280, drive: 'AWD', trans: 'Manual 6v', cd: 0.32, area: 2.00, vmax: 230 },
+
+      { id: 'mustang', name: 'Ford Mustang GT V8', cat: 'Muscle & Euro', hp: 466, torque: 54.0, weight: 1710, drive: 'RWD', trans: 'Auto 10v', cd: 0.35, area: 2.30, vmax: 250 },
+      { id: 'hellcat', name: 'Dodge Challenger Hellcat', cat: 'Muscle & Euro', hp: 717, torque: 89.0, weight: 2010, drive: 'RWD', trans: 'Auto 8v', cd: 0.38, area: 2.45, vmax: 327 },
+      { id: 'bmw-m3', name: 'BMW M3 Competition', cat: 'Muscle & Euro', hp: 510, torque: 66.0, weight: 1730, drive: 'RWD', trans: 'Auto 8v', cd: 0.34, area: 2.25, vmax: 290 },
+      { id: 'rs6', name: 'Audi RS6 Avant', cat: 'Muscle & Euro', hp: 600, torque: 81.0, weight: 2075, drive: 'AWD', trans: 'Auto 8v', cd: 0.34, area: 2.40, vmax: 305 },
+
+      { id: 'turbo-s', name: 'Porsche 911 Turbo S', cat: 'Supercarros', hp: 650, torque: 81.0, weight: 1640, drive: 'AWD', trans: 'PDK 8v', cd: 0.31, area: 2.05, vmax: 330 },
+      { id: '488-pista', name: 'Ferrari 488 Pista', cat: 'Supercarros', hp: 720, torque: 78.0, weight: 1385, drive: 'RWD', trans: 'DCT 7v', cd: 0.33, area: 2.05, vmax: 340 },
+      { id: '720s', name: 'McLaren 720S', cat: 'Supercarros', hp: 720, torque: 78.0, weight: 1419, drive: 'RWD', trans: 'DCT 7v', cd: 0.29, area: 2.00, vmax: 341 },
+      { id: 'chiron', name: 'Bugatti Chiron', cat: 'Supercarros', hp: 1500, torque: 163.0, weight: 1995, drive: 'AWD', trans: 'DCT 7v', cd: 0.35, area: 2.20, vmax: 420 },
+
+      { id: 'hilux', name: 'Toyota Hilux SRX', cat: 'Picapes & Off-Road', hp: 204, torque: 50.0, weight: 2100, drive: 'AWD', trans: 'Auto 6v', cd: 0.42, area: 2.65, vmax: 175 },
+      { id: 'wrangler', name: 'Jeep Wrangler Rubicon', cat: 'Picapes & Off-Road', hp: 272, torque: 40.0, weight: 2100, drive: 'AWD', trans: 'Auto 8v', cd: 0.48, area: 2.75, vmax: 180 },
+      { id: 'jimny', name: 'Suzuki Jimny Sierra', cat: 'Picapes & Off-Road', hp: 108, torque: 14.1, weight: 1090, drive: 'AWD', trans: 'Manual 5v', cd: 0.46, area: 2.25, vmax: 145 },
+    ];
+
+    // ==================== CATÁLOGO COMPLETO DE MODIFICAÇÕES ====================
+    const MODS = [
+      // Motor
+      { id: 'intake', cat: 'Motor', name: 'Filtro Esportivo Cold Air Intake', desc: 'Captação de ar frio direto', hp: 10, weight: -2, price: 1400 },
+      { id: 'tb', cat: 'Motor', name: 'Corpo de Borboleta (TBI) Maior', desc: 'Maior volume de admissão', hp: 12, weight: 0, price: 1800 },
+      { id: 'cam', cat: 'Motor', name: 'Comando de Válvulas Bravo', desc: 'Maior levante e permanência', hp: 32, weight: 0, price: 4200 },
+      { id: 'head', cat: 'Motor', name: 'Cabeçote Retrabalhado (Fluxo)', desc: 'Dutos polidos e válvulas maiores', hp: 28, weight: -1, price: 5500 },
+      { id: 'forged', cat: 'Motor', name: 'Forjamento Completo (Pistões/Bielas)', desc: 'Suporta pressões extremas sem quebrar', hp: 15, weight: -4, price: 24000 },
+      { id: 'stroker', cat: 'Motor', name: 'Stroker Kit (Aumento de Cilindrada)', desc: 'Virabrequim cursado + cilindrada maior', hp: 45, weight: 2, price: 19000 },
+      { id: 'swap-2jz', cat: 'Motor', name: 'Engine Swap: Toyota 2JZ-GTE', desc: '6 cilindros lendário preparado', hp: 260, weight: 35, price: 65000 },
+      { id: 'swap-ls', cat: 'Motor', name: 'Engine Swap: GM LS V8', desc: 'V8 americano de alto deslocamento', hp: 290, weight: 45, price: 58000 },
+      { id: 'swap-vr38', cat: 'Motor', name: 'Engine Swap: VR38DETT (GT-R)', desc: 'V6 Biturbo de altíssima performance', hp: 420, weight: 40, price: 110000 },
+
+      // Turbo & Química
+      { id: 'turbo-1', cat: 'Turbo & Química', name: 'Kit Turbo Stage 1 (Rua)', desc: 'Turbina compacta de pega rápida', hp: 75, weight: 16, price: 13500 },
+      { id: 'turbo-2', cat: 'Turbo & Química', name: 'Kit Turbo Stage 2 (Roletado)', desc: 'Turbina média de alta eficiência', hp: 165, weight: 22, price: 26000 },
+      { id: 'turbo-big', cat: 'Turbo & Química', name: 'Big Single Turbo (Arrancada)', desc: 'Turbina gigante para potência extrema', hp: 340, weight: 28, price: 46000 },
+      { id: 'twin-turbo', cat: 'Turbo & Química', name: 'Sistema Twin-Turbo Sequencial', desc: 'Duas turbinas para resposta e final', hp: 280, weight: 34, price: 54000 },
+      { id: 'fmic', cat: 'Turbo & Química', name: 'Intercooler Frontal (FMIC)', desc: 'Resfriamento máximo do ar admitido', hp: 22, weight: 7, price: 3800 },
+      { id: 'supercharger', cat: 'Turbo & Química', name: 'Supercharger (Compressor Mecânico)', desc: 'Torque instantâneo sem turbo lag', hp: 180, weight: 28, price: 36000 },
+      { id: 'nos', cat: 'Turbo & Química', name: 'Óxido Nitroso (NOS Progressivo)', desc: 'Libera +100 cv extra ao apertar o botão', hp: 20, weight: 9, price: 7200 },
+      { id: 'water-meth', cat: 'Turbo & Química', name: 'Injeção de Água-Metanol', desc: 'Evita pré-detonação e ganha ponto', hp: 28, weight: 6, price: 4800 },
+
+      // ECU & Combustível
+      { id: 'remap-1', cat: 'ECU & Combustível', name: 'Remap ECU Stage 1', desc: 'Otimização de mapa original', hp: 28, weight: 0, price: 2400 },
+      { id: 'remap-3', cat: 'ECU & Combustível', name: 'Remap ECU Stage 3 Agressivo', desc: 'Mapa de pista com Pops & Bangs', hp: 75, weight: 0, price: 6800 },
+      { id: 'fueltech', cat: 'ECU & Combustível', name: 'Injeção Programável (FuelTech / Motec)', desc: 'Gerenciamento total + datalogger', hp: 35, weight: 0, price: 14500 },
+      { id: 'e85', cat: 'ECU & Combustível', name: 'Conversão Etanol / Metanol + Bicos', desc: 'Bicos de alta vazão + bomba dupla', hp: 45, weight: 2, price: 5600 },
+      { id: 'launch', cat: 'ECU & Combustível', name: 'Two-Step + Anti-Lag System', desc: 'Mantém turbina cheia na largada', hp: 15, weight: 0, price: 3200 },
+
+      // Escape & Câmbio
+      { id: 'downpipe', cat: 'Escape & Câmbio', name: 'Downpipe Inox 3" + Cat-Delete', desc: 'Libera saída da turbina/coletor', hp: 22, weight: -6, price: 2600 },
+      { id: 'titanium', cat: 'Escape & Câmbio', name: 'Escapamento Full Titânio', desc: 'Fluxo livre ultraleve', hp: 20, weight: -14, price: 11500 },
+      { id: 'clutch', cat: 'Escape & Câmbio', name: 'Embreagem Multidisco de Carbono', desc: 'Aguenta mais de 100 kgfm sem patinar', hp: 0, weight: -3, price: 7800 },
+      { id: 'sequential', cat: 'Escape & Câmbio', name: 'Câmbio Sequencial de Competição', desc: 'Trocas em milissegundos', hp: 10, weight: -8, price: 38000 },
+      { id: 'lsd', cat: 'Escape & Câmbio', name: 'Diferencial Autoblocante (LSD)', desc: 'Tração máxima nas duas rodas', hp: 0, weight: 6, grip: 0.14, price: 7500 },
+      { id: 'awd-swap', cat: 'Escape & Câmbio', name: 'Conversão para Tração Integral (AWD)', desc: 'Transforma tração em 4x4 de pista', hp: 0, weight: 65, grip: 0.25, price: 42000 },
+
+      // Chassi, Freios & Pneus
+      { id: 'coilovers', cat: 'Chassi & Pneus', name: 'Suspensão Coilover Regulável', desc: 'Altura e carga ajustáveis', hp: 0, weight: -4, grip: 0.12, visual: 'lower', price: 7500 },
+      { id: 'air-ride', cat: 'Chassi & Pneus', name: 'Suspensão a Ar Gerenciada', desc: 'Zera a altura parado', hp: 0, weight: 14, grip: 0.04, visual: 'lower', price: 16500 },
+      { id: 'big-brake', cat: 'Chassi & Pneus', name: 'Freios Big Brake 6 Pistões', desc: 'Discos ventilados 380mm', hp: 0, weight: 2, grip: 0.10, price: 14000 },
+      { id: 'carbon-brake', cat: 'Chassi & Pneus', name: 'Freios Carbono-Cerâmica', desc: 'Frenagem de hipercarro sem fadiga', hp: 0, weight: -8, grip: 0.18, price: 42000 },
+      { id: 'forged-wheels', cat: 'Chassi & Pneus', name: 'Rodas Forjadas Ultraleves', desc: 'Reduz inércia rotacional', hp: 0, weight: -12, grip: 0.05, visual: 'wheels', price: 11000 },
+      { id: 'tires-semi', cat: 'Chassi & Pneus', name: 'Pneus Semi-Slick (Track Day)', desc: 'Aderência extrema em curvas e alta', hp: 0, weight: 0, grip: 0.20, aero: 0.01, price: 7800 },
+      { id: 'tires-drag', cat: 'Chassi & Pneus', name: 'Pneus Drag Radial (Arrancada)', desc: 'Gruda na largada, mas aumenta arrasto', hp: 0, weight: 2, grip: 0.28, aero: 0.04, price: 6900 },
+      { id: 'tires-offroad', cat: 'Chassi & Pneus', name: 'Pneus Mud / All-Terrain 35"', desc: 'Para terra e lama (reduz V-Max)', hp: 0, weight: 18, grip: 0.05, aero: 0.09, price: 6200 },
+
+      // Aero & Alívio de Peso
+      { id: 'splitter', cat: 'Aero & Peso', name: 'Splitter Dianteiro + Difusor Carbono', desc: 'Melhora fluxo inferior e estabilidade', hp: 0, weight: -3, grip: 0.08, aero: -0.01, visual: 'splitter', price: 5400 },
+      { id: 'gt-wing', cat: 'Aero & Peso', name: 'Asa Traseira GT Swan-Neck', desc: 'Downforce alto (arrasto depende do ângulo)', hp: 0, weight: 3, grip: 0.14, aero: 0.03, visual: 'wing', price: 6800 },
+      { id: 'widebody', cat: 'Aero & Peso', name: 'Kit Widebody Alargado', desc: 'Bitola larga + visual agressivo', hp: 0, weight: 12, grip: 0.08, aero: 0.02, visual: 'widebody', price: 15000 },
+      { id: 'carbon-body', cat: 'Aero & Peso', name: 'Capô, Teto e Portas em Fibra de Carbono', desc: 'Alívio drástico de peso', hp: 0, weight: -45, visual: 'carbon', price: 18500 },
+      { id: 'weight-stage3', cat: 'Aero & Peso', name: 'Alívio de Peso Completo (Depenado)', desc: 'Remoção de bancos, carpetes e isolamento', hp: 0, weight: -115, price: 4500 },
+      { id: 'rollcage', cat: 'Aero & Peso', name: 'Gaiola Santo Antônio + Bancos Concha', desc: 'Segurança FIA e rigidez torcional', hp: 0, weight: 12, grip: 0.06, price: 12500 },
+
+      // Visual
+      { id: 'wrap', cat: 'Visual', name: 'Envelopamento Premium + PPF Full', desc: 'Acabamento acetinado ou camaleão', hp: 0, weight: 0, price: 11000 },
+      { id: 'leds', cat: 'Visual', name: 'Faróis Full LED Projetor + Lanternas', desc: 'Visual moderno noturno', hp: 0, weight: 0, visual: 'leds', price: 4200 },
+      { id: 'underglow', cat: 'Visual', name: 'Kit Neon / Underglow RGB', desc: 'Estilo tuning clássico', hp: 0, weight: 1, visual: 'underglow', price: 1400 },
+      { id: 'dash', cat: 'Visual', name: 'Painel Digital TFT Race Dash', desc: 'Telemetria completa no cockpit', hp: 0, weight: -2, price: 5800 },
+    ];
+
+    const MOD_CATS = ['Motor', 'Turbo & Química', 'ECU & Combustível', 'Escape & Câmbio', 'Chassi & Pneus', 'Aero & Peso', 'Visual'];
+
+    // ==================== ESTADO GLOBAL ====================
+    let state = {
+      screen: 'garage',
+      carFilter: 'Todos',
+      selectedCar: { ...CARS[0] },
+      selectedMods: new Set(),
+      activeModCat: 'Motor',
+      carColor: '#ef4444',
+      tune: { boost: 1.0, finalDrive: 3.5, wingAngle: 10 },
+      priceTier: 'mid',
+      currency: 'BRL',
+      // Teste de velocidade
+      speed: 0,
+      accelerating: false,
+      autoRun: false,
+      recordSpeed: 0,
+      elapsed: 0,
+      t100: null,
+      t200: null,
+      nitroCharges: 0,
+      nitroTimer: 0,
+      animFrame: null,
+      lastTime: 0
+    };
+
+    // ==================== CÁLCULO DE FÍSICA E STATS ====================
+    function getProjectStats() {
+      const base = state.selectedCar;
+      let hp = base.hp;
+      let weight = base.weight;
+      let grip = base.drive === 'AWD' ? 0.85 : base.drive === 'RWD' ? 0.72 : 0.65;
+      let cd = base.cd;
+      let area = base.area;
+      let partsCost = 0;
+      let drive = base.drive;
+
+      const installed = [];
+      state.selectedMods.forEach(id => {
+        const m = MODS.find(item => item.id === id);
+        if (!m) return;
+        installed.push(m);
+        hp += m.hp || 0;
+        weight += m.weight || 0;
+        grip += m.grip || 0;
+        cd += m.aero || 0;
+        partsCost += m.price || 0;
+        if (m.id === 'awd-swap') drive = 'AWD';
+      });
+
+      // Efeito do Ajuste Fino (Boost, Câmbio, Asa)
+      const hasTurbo = installed.some(m => ['turbo-1','turbo-2','turbo-big','twin-turbo','supercharger','swap-2jz','swap-vr38'].includes(m.id));
+      if (hasTurbo) {
+        hp += Math.round((state.tune.boost - 1.0) * 65);
+      } else {
+        hp += Math.round((state.tune.boost - 1.0) * 12);
+      }
+
+      const hasWing = installed.some(m => m.id === 'gt-wing');
+      const wingDragFactor = hasWing ? (1 + (state.tune.wingAngle / 40) * 0.16) : (1 + (state.tune.wingAngle / 40) * 0.04);
+      cd = Math.max(0.20, cd * wingDragFactor);
+
+      // Relação de marchas: mais curta (<3.5 = longa -> mais vmax, >3.5 = curta -> mais aceleração)
+      const gearTopSpeedMult = state.tune.finalDrive < 3.5
+        ? 1 + (3.5 - state.tune.finalDrive) * 0.08
+        : 1 - (state.tune.finalDrive - 3.5) * 0.07;
+
+      const gearAccelMult = state.tune.finalDrive > 3.5
+        ? 1 + (state.tune.finalDrive - 3.5) * 0.14
+        : 1 - (3.5 - state.tune.finalDrive) * 0.08;
+
+      hp = Math.max(40, Math.round(hp));
+      weight = Math.max(450, Math.round(weight));
+      const torque = Number((base.torque * (hp / base.hp)).toFixed(1));
+
+      // Física Aerodinâmica para V-Max: P = 0.5 * rho * Cd * A * v^3 + Crr * m * g * v
+      const rho = 1.225;
+      const eff = 0.86;
+      const powerWatts = hp * 735.5 * eff;
+      const crr = 0.013;
+      let lo = 0, hi = 160; // m/s (até 576 km/h)
+      for (let i = 0; i < 45; i++) {
+        const mid = (lo + hi) / 2;
+        const drag = 0.5 * rho * cd * area * mid * mid + crr * weight * 9.81;
+        if (drag * mid < powerWatts) lo = mid;
+        else hi = mid;
+      }
+      let vmax = Math.round(lo * 3.6 * gearTopSpeedMult);
+      // Garante coerência se nenhuma peça foi mexida e tuning está padrão
+      if (installed.length === 0 && state.tune.boost === 1.0 && state.tune.finalDrive === 3.5 && state.tune.wingAngle === 10) {
+        vmax = base.vmax;
+      }
+      vmax = Math.min(540, Math.max(90, vmax));
+
+      // Estimativa 0-100 km/h
+      const powerToWeight = hp / (weight / 1000); // cv/ton
+      const tractionFactor = Math.min(1.35, grip);
+      let zeroTo100 = (285 / (powerToWeight * tractionFactor * gearAccelMult)) + 1.15;
+      zeroTo100 = Math.max(1.6, Math.min(18.0, Number(zeroTo100.toFixed(2))));
+
+      // Custos com multiplicador de padrão
+      const mult = state.priceTier === 'budget' ? 0.65 : state.priceTier === 'premium' ? 1.85 : 1.0;
+      const finalParts = Math.round(partsCost * mult);
+      const labor = Math.round(finalParts * 0.25);
+      const dyno = installed.length > 0 ? Math.round(1800 * mult) : 0;
+      const total = finalParts + labor + dyno;
+
+      return {
+        base, installed, hp, torque, weight, drive, vmax, zeroTo100,
+        gearAccelMult,
+        hasNitro: installed.some(m => m.id === 'nos'),
+        hasForged: installed.some(m => m.id === 'forged'),
+        hasBrakes: installed.some(m => ['big-brake', 'carbon-brake'].includes(m.id)),
+        hasGoodTires: installed.some(m => ['tires-semi', 'tires-drag'].includes(m.id)),
+        costs: { parts: finalParts, labor, dyno, total }
+      };
+    }
+
+    function formatMoney(brlValue) {
+      if (state.currency === 'USD') {
+        const usd = Math.round(brlValue / 5.75);
+        return 'US$ ' + usd.toLocaleString('en-US');
+      }
+      return 'R$ ' + Math.round(brlValue).toLocaleString('pt-BR');
+    }
+
+    // ==================== RENDERIZAÇÃO GERAL ====================
+    function setScreen(screenName) {
+      stopAccelerating();
+      state.autoRun = false;
+      state.screen = screenName;
+
+      ['garage', 'mods', 'test', 'report'].forEach(s => {
+        document.getElementById('screen-' + s).classList.toggle('hidden', s !== screenName);
+        const btn = document.getElementById('nav-' + s);
+        if (s === screenName) {
+          btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 bg-red-600 text-white shadow';
+        } else {
+          btn.className = 'nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-white';
+        }
+      });
+
+      if (screenName === 'garage') renderGarage();
+      if (screenName === 'mods') renderModsScreen();
+      if (screenName === 'test') renderTestScreen();
+      if (screenName === 'report') renderReportScreen();
+      updateHUD();
+      lucide.createIcons();
+    }
+
+    function updateHUD() {
+      const st = getProjectStats();
+      document.getElementById('hud-car-name').textContent = st.base.name;
+      document.getElementById('hud-car-drive').textContent = st.drive;
+      document.getElementById('hud-hp').textContent = st.hp + ' cv';
+      document.getElementById('hud-tq').textContent = st.torque + ' kgfm';
+      document.getElementById('hud-weight').textContent = st.weight + ' kg';
+      document.getElementById('hud-vmax').textContent = st.vmax + ' km/h';
+      document.getElementById('hud-cost').textContent = formatMoney(st.costs.total);
+    }
+
+    // ==================== TELA 1: GARAGEM ====================
+    function renderGarage() {
+      const cats = ['Todos', 'Populares', 'JDM', 'Muscle & Euro', 'Supercarros', 'Picapes & Off-Road'];
+      const filterContainer = document.getElementById('cat-filters');
+      filterContainer.innerHTML = cats.map(c => `
+        <button onclick="filterCars('${c}')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.carFilter === c ? 'bg-red-600 text-white' : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'}">
+          ${c}
+        </button>
+      `).join('');
+
+      const list = state.carFilter === 'Todos' ? CARS : CARS.filter(c => c.cat === state.carFilter);
+      const grid = document.getElementById('cars-grid');
+      grid.innerHTML = list.map(c => {
+        const isSelected = state.selectedCar.id === c.id;
+        return `
+          <div onclick="selectCar('${c.id}')"
+            class="cursor-pointer rounded-2xl p-4 border transition flex flex-col justify-between ${isSelected ? 'bg-slate-900 border-red-500 glow-red' : 'bg-slate-900/70 border-slate-800 hover:border-slate-600'}">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="text-slate-400">${c.cat}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-950 text-cyan-400 font-mono">${c.drive}</span>
+              </div>
+              <h3 class="font-racing font-bold text-lg text-white">${c.name}</h3>
+              <p class="text-xs text-slate-500 mb-3">${c.trans}</p>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-3 border-t border-slate-800/80 text-center font-mono text-xs">
+              <div>
+                <div class="text-[10px] text-slate-500">Potência</div>
+                <div class="text-emerald-400 font-bold">${c.hp} cv</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500">Peso</div>
+                <div class="text-slate-200 font-bold">${c.weight} kg</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-500">V-Max</div>
+                <div class="text-red-400 font-bold">${c.vmax} km/h</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterCars(cat) {
+      state.carFilter = cat;
+      renderGarage();
+    }
+
+    function selectCar(id) {
+      const found = CARS.find(c => c.id === id);
+      if (!found) return;
+      state.selectedCar = { ...found };
+      setScreen('mods');
+    }
+
+    function toggleCustomForm() {
+      document.getElementById('custom-car-form').classList.toggle('hidden');
+    }
+
+    function applyCustomCar() {
+      const name = document.getElementById('cust-name').value.trim() || 'Projeto Personalizado';
+      const hp = Math.max(30, Number(document.getElementById('cust-hp').value) || 200);
+      const torque = Math.max(5, Number(document.getElementById('cust-tq').value) || 25);
+      const weight = Math.max(300, Number(document.getElementById('cust-weight').value) || 1200);
+      const vmax = Math.max(80, Number(document.getElementById('cust-vmax').value) || 220);
+      const drive = document.getElementById('cust-drive').value;
+
+      state.selectedCar = {
+        id: 'custom', name, cat: 'Personalizado', hp, torque, weight, drive,
+        trans: 'Custom 6v', cd: 0.32, area: 2.1, vmax
+      };
+      setScreen('mods');
+    }
+
+    // ==================== TELA 2: MODIFICAÇÕES ====================
+    function renderModsScreen() {
+      const st = getProjectStats();
+      document.getElementById('mod-car-cat').textContent = st.base.cat;
+      document.getElementById('mod-car-title').textContent = st.base.name;
+
+      document.getElementById('stat-hp').textContent = st.hp + ' cv';
+      document.getElementById('stat-hp-diff').textContent = `Orig: ${st.base.hp} cv`;
+      document.getElementById('stat-weight').textContent = st.weight + ' kg';
+      document.getElementById('stat-weight-diff').textContent = `Orig: ${st.base.weight} kg`;
+      document.getElementById('stat-0100').textContent = st.zeroTo100 + ' s';
+      document.getElementById('stat-vmax').textContent = st.vmax + ' km/h';
+      document.getElementById('stat-vmax-diff').textContent = `Orig: ${st.base.vmax} km/h`;
+      document.getElementById('selected-count').textContent = `${state.selectedMods.size} modificações instaladas`;
+
+      renderCarSVG();
+
+      // Tabs
+      const tabsEl = document.getElementById('mod-tabs');
+      tabsEl.innerHTML = MOD_CATS.map(cat => {
+        const count = MODS.filter(m => m.cat === cat && state.selectedMods.has(m.id)).length;
+        const active = state.activeModCat === cat;
+        return `
+          <button onclick="setModCat('${cat}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${active ? 'bg-red-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'}">
+            <span>${cat}</span>
+            ${count > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-white text-red-600' : 'bg-red-600 text-white'}">${count}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      // Lista de Peças
+      const listEl = document.getElementById('mods-list');
+      const items = MODS.filter(m => m.cat === state.activeModCat);
+      listEl.innerHTML = items.map(m => {
+        const installed = state.selectedMods.has(m.id);
+        return `
+          <div onclick="toggleMod('${m.id}')"
+            class="cursor-pointer rounded-xl p-3.5 border transition flex flex-col justify-between ${installed ? 'bg-red-950/25 border-red-500' : 'bg-slate-950/90 border-slate-800 hover:border-slate-600'}">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-bold text-sm text-white">${m.name}</h4>
+                <span class="text-xs font-mono font-bold ${installed ? 'text-emerald-400' : 'text-slate-400'}">
+                  ${installed ? '✓ INSTALADO' : formatMoney(m.price)}
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">${m.desc}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-slate-800/80 text-[11px] font-mono">
+              ${m.hp ? `<span class="text-emerald-400">+${m.hp} cv</span>` : ''}
+              ${m.weight ? `<span class="${m.weight < 0 ? 'text-cyan-400' : 'text-amber-400'}">${m.weight > 0 ? '+' : ''}${m.weight} kg</span>` : ''}
+              ${m.grip ? `<span class="text-purple-400">+Aderência</span>` : ''}
+              <span class="ml-auto text-slate-500">${formatMoney(m.price)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setModCat(cat) {
+      state.activeModCat = cat;
+      renderModsScreen();
+    }
+
+    function toggleMod(id) {
+      if (state.selectedMods.has(id)) state.selectedMods.delete(id);
+      else state.selectedMods.add(id);
+      renderModsScreen();
+      updateHUD();
+    }
+
+    function clearAllMods() {
+      state.selectedMods.clear();
+      state.tune = { boost: 1.0, finalDrive: 3.5, wingAngle: 10 };
+      document.getElementById('tune-boost').value = 1.0;
+      document.getElementById('tune-drive').value = 3.5;
+      document.getElementById('tune-wing').value = 10;
+      updateTune();
+      renderModsScreen();
+      updateHUD();
+    }
+
+    function setCarColor(hex) {
+      state.carColor = hex;
+      renderCarSVG();
+    }
+
+    function renderCarSVG() {
+      const hasLower = state.selectedMods.has('coilovers') || state.selectedMods.has('air-ride');
+      const hasWing = state.selectedMods.has('gt-wing');
+      const hasWide = state.selectedMods.has('widebody');
+      const hasSplitter = state.selectedMods.has('splitter');
+      const hasCarbon = state.selectedMods.has('carbon-body');
+      const hasWheels = state.selectedMods.has('forged-wheels');
+      const hasGlow = state.selectedMods.has('underglow');
+      const hasLeds = state.selectedMods.has('leds');
+
+      const bodyY = hasLower ? 92 : 82;
+      const wheelY = 114;
+      const c = state.carColor;
+
+      document.getElementById('car-svg-container').innerHTML = `
+        <svg viewBox="0 0 360 150" class="w-full h-full">
+          ${hasGlow ? `<ellipse cx="180" cy="126" rx="135" ry="12" fill="${c}" opacity="0.35" />` : ''}
+          <!-- Asa Traseira -->
+          ${hasWing ? `
+            <rect x="48" y="${bodyY - 26}" width="44" height="5" rx="2" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+            <rect x="60" y="${bodyY - 22}" width="4" height="22" fill="#334155"/>
+            <rect x="80" y="${bodyY - 22}" width="4" height="22" fill="#334155"/>
+          ` : ''}
+          <!-- Carroceria -->
+          <path d="M 45 ${bodyY + 24} L 52 ${bodyY + 2} L 105 ${bodyY - 2} L 145 ${bodyY - 26} L 220 ${bodyY - 26} L 265 ${bodyY - 2} L 312 ${bodyY + 6} L 316 ${bodyY + 24} Z"
+                fill="${c}" stroke="#0f172a" stroke-width="2" />
+          <!-- Capô Carbono -->
+          ${hasCarbon ? `<path d="M 222 ${bodyY - 24} L 265 ${bodyY - 2} L 310 ${bodyY + 5} L 222 ${bodyY - 2} Z" fill="#1e293b" opacity="0.9"/>` : ''}
+          <!-- Vidros -->
+          <path d="M 118 ${bodyY - 3} L 148 ${bodyY - 22} L 216 ${bodyY - 22} L 250 ${bodyY - 3} Z" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+          <!-- Widebody Fenders -->
+          ${hasWide ? `
+            <path d="M 68 ${wheelY} A 26 26 0 0 1 120 ${wheelY}" fill="none" stroke="#0f172a" stroke-width="5"/>
+            <path d="M 240 ${wheelY} A 26 26 0 0 1 292 ${wheelY}" fill="none" stroke="#0f172a" stroke-width="5"/>
+          ` : ''}
+          <!-- Splitter -->
+          ${hasSplitter ? `<rect x="38" y="${bodyY + 23}" width="286" height="4" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="0.8"/>` : ''}
+          <!-- Farol & Lanterna -->
+          <ellipse cx="308" cy="${bodyY + 11}" rx="6" ry="3.5" fill="${hasLeds ? '#22d3ee' : '#fef08a'}" />
+          <rect x="46" y="${bodyY + 6}" width="6" height="8" rx="1" fill="#ef4444" />
+          <!-- Rodas -->
+          <circle cx="94" cy="${wheelY}" r="21" fill="#090d16" stroke="#1e293b" stroke-width="3"/>
+          <circle cx="94" cy="${wheelY}" r="13" fill="${hasWheels ? '#e2e8f0' : '#64748b'}" />
+          <circle cx="94" cy="${wheelY}" r="5" fill="#0f172a" />
+
+          <circle cx="266" cy="${wheelY}" r="21" fill="#090d16" stroke="#1e293b" stroke-width="3"/>
+          <circle cx="266" cy="${wheelY}" r="13" fill="${hasWheels ? '#e2e8f0' : '#64748b'}" />
+          <circle cx="266" cy="${wheelY}" r="5" fill="#0f172a" />
+        </svg>
+      `;
+    }
+
+    function updateTune() {
+      const boost = Number(document.getElementById('tune-boost').value);
+      const finalDrive = Number(document.getElementById('tune-drive').value);
+      const wingAngle = Number(document.getElementById('tune-wing').value);
+
+      state.tune = { boost, finalDrive, wingAngle };
+      document.getElementById('lbl-boost').textContent = boost.toFixed(1) + ' bar';
+      document.getElementById('lbl-drive').textContent = `${finalDrive.toFixed(2)} (${finalDrive < 3.3 ? 'Longa / Top Speed' : finalDrive > 3.7 ? 'Curta / Arrancada' : 'Equilibrada'})`;
+      document.getElementById('lbl-wing').textContent = `${wingAngle}° (${wingAngle <= 10 ? 'Baixo arrasto' : wingAngle >= 26 ? 'Alto downforce' : 'Misto'})`;
+
+      renderModsScreen();
+      updateHUD();
+    }
+
+    function applyPreset(type) {
+      state.selectedMods.clear();
+      if (type === 'topSpeed') {
+        ['intake', 'turbo-2', 'fmic', 'remap-3', 'e85', 'downpipe', 'forged-wheels', 'tires-semi', 'splitter', 'carbon-body'].forEach(id => state.selectedMods.add(id));
+        state.tune = { boost: 1.8, finalDrive: 2.8, wingAngle: 0 };
+      } else if (type === 'drag') {
+        ['forged', 'turbo-big', 'fmic', 'nos', 'fueltech', 'e85', 'launch', 'clutch', 'sequential', 'lsd', 'tires-drag', 'weight-stage3'].forEach(id => state.selectedMods.add(id));
+        state.tune = { boost: 2.5, finalDrive: 4.1, wingAngle: 4 };
+      } else if (type === 'track') {
+        ['intake', 'cam', 'turbo-1', 'fmic', 'remap-3', 'coilovers', 'big-brake', 'forged-wheels', 'tires-semi', 'splitter', 'gt-wing', 'rollcage'].forEach(id => state.selectedMods.add(id));
+        state.tune = { boost: 1.4, finalDrive: 3.6, wingAngle: 26 };
+      } else if (type === 'drift') {
+        ['turbo-2', 'fmic', 'fueltech', 'launch', 'clutch', 'lsd', 'coilovers', 'forged-wheels', 'widebody', 'rollcage'].forEach(id => state.selectedMods.add(id));
+        state.tune = { boost: 1.6, finalDrive: 3.9, wingAngle: 12 };
+      } else if (type === 'street') {
+        ['intake', 'remap-1', 'downpipe', 'coilovers', 'forged-wheels', 'leds'].forEach(id => state.selectedMods.add(id));
+        state.tune = { boost: 1.1, finalDrive: 3.5, wingAngle: 6 };
+      } else if (type === 'maxOut') {
+        ['swap-vr38', 'forged', 'turbo-big', 'fmic', 'nos', 'water-meth', 'fueltech', 'e85', 'launch', 'titanium', 'clutch', 'sequential', 'lsd', 'awd-swap', 'coilovers', 'carbon-brake', 'forged-wheels', 'tires-semi', 'splitter', 'gt-wing', 'widebody', 'carbon-body', 'weight-stage3', 'rollcage', 'wrap', 'leds', 'dash'].forEach(id => state.selectedMods.add(id));
+        state.tune = { boost: 3.0, finalDrive: 2.9, wingAngle: 6 };
+      }
+
+      document.getElementById('tune-boost').value = state.tune.boost;
+      document.getElementById('tune-drive').value = state.tune.finalDrive;
+      document.getElementById('tune-wing').value = state.tune.wingAngle;
+      updateTune();
+    }
+
+    // ==================== TELA 3: TESTE DE VELOCIDADE ====================
+    function goToSpeedTest() {
+      setScreen('test');
+      resetSpeedTest();
+      // Inicia uma puxada automática suave logo ao entrar para experiência imediata
+      setTimeout(() => {
+        if (state.screen === 'test') {
+          state.autoRun = true;
+          document.getElementById('btn-autorun').textContent = '⏸ Pausar Puxada';
+          startLoop();
+        }
+      }, 300);
+    }
+
+    function renderTestScreen() {
+      const st = getProjectStats();
+      document.getElementById('test-car-title').textContent = `${st.base.name} — ${st.hp} cv`;
+      document.getElementById('tele-target').textContent = st.vmax + ' km/h';
+
+      // Alertas de engenharia realistas
+      const warnings = [];
+      if (st.hp > st.base.hp * 1.45 && !st.hasForged) {
+        warnings.push('⚠️ Motor com ganho acima de 45% sem internos forjados: risco alto de quebra em uso contínuo.');
+      }
+      if (st.vmax > 260 && !st.hasBrakes) {
+        warnings.push('⚠️ Velocidade máxima acima de 260 km/h com freios originais: recomenda-se Big Brake ou Carbono-Cerâmica.');
+      }
+      if (st.hp > 450 && !st.hasGoodTires) {
+        warnings.push('⚠️ Muita potência para pneus comuns: perda de tração nas primeiras marchas.');
+      }
+
+      const warnBox = document.getElementById('engineering-warnings');
+      warnBox.innerHTML = warnings.map(w => `
+        <div class="px-4 py-2.5 rounded-xl bg-amber-950/50 border border-amber-700/60 text-amber-200 text-xs">${w}</div>
+      `).join('');
+    }
+
+    function resetSpeedTest() {
+      const st = getProjectStats();
+      state.speed = 0;
+      state.accelerating = false;
+      state.autoRun = false;
+      state.recordSpeed = 0;
+      state.elapsed = 0;
+      state.t100 = null;
+      state.t200 = null;
+      state.nitroCharges = st.hasNitro ? 3 : 0;
+      state.nitroTimer = 0;
+
+      document.getElementById('btn-autorun').textContent = '▶ Puxada Automática';
+      document.getElementById('nitro-charges').textContent = state.nitroCharges;
+      document.getElementById('btn-nitro').disabled = state.nitroCharges === 0;
+      document.getElementById('tele-record').textContent = '0 km/h';
+      document.getElementById('tele-0100').textContent = '-- s';
+      document.getElementById('tele-0200').textContent = '-- s';
+      updateGaugeUI(st);
+    }
+
+    function startAccelerating() {
+      state.accelerating = true;
+      state.autoRun = false;
+      document.getElementById('btn-autorun').textContent = '▶ Puxada Automática';
+      startLoop();
+    }
+
+    function stopAccelerating() {
+      state.accelerating = false;
+    }
+
+    function toggleAutoRun() {
+      state.autoRun = !state.autoRun;
+      document.getElementById('btn-autorun').textContent = state.autoRun ? '⏸ Pausar Puxada' : '▶ Puxada Automática';
+      if (state.autoRun) startLoop();
+    }
+
+    function triggerNitro() {
+      if (state.nitroCharges <= 0 || state.nitroTimer > 0) return;
+      state.nitroCharges--;
+      state.nitroTimer = 3.5; // 3.5 segundos de boost extra
+      document.getElementById('nitro-charges').textContent = state.nitroCharges;
+      if (state.nitroCharges === 0) document.getElementById('btn-nitro').disabled = true;
+      if (!state.accelerating && !state.autoRun) toggleAutoRun();
+    }
+
+    function startLoop() {
+      if (state.animFrame) return;
+      state.lastTime = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+        state.lastTime = now;
+
+        const st = getProjectStats();
+        const isGas = state.accelerating || state.autoRun;
+
+        if (state.nitroTimer > 0) state.nitroTimer = Math.max(0, state.nitroTimer - dt);
+        const nitroBonus = state.nitroTimer > 0 ? 1.22 : 1.0;
+        const effectiveVmax = Math.round(st.vmax * (state.nitroTimer > 0 ? 1.08 : 1.0));
+
+        if (isGas) {
+          state.elapsed += dt;
+          // Curva de aceleração realista: forte no início e vai suavizando até a V-Max
+          const ratio = Math.min(1, state.speed / effectiveVmax);
+          const baseAccel = (100 / st.zeroTo100) * nitroBonus;
+          const accelRate = baseAccel * Math.pow(1 - ratio, 0.72) + (ratio < 0.995 ? 1.5 : 0);
+          state.speed = Math.min(effectiveVmax, state.speed + accelRate * dt);
+        } else {
+          // Desaceleração natural por arrasto e freio motor
+          state.speed = Math.max(0, state.speed - (12 + state.speed * 0.08) * dt);
+        }
+
+        if (state.speed > state.recordSpeed) {
+          state.recordSpeed = state.speed;
+          document.getElementById('tele-record').textContent = Math.round(state.recordSpeed) + ' km/h';
+        }
+        if (state.t100 === null && state.speed >= 100) {
+          state.t100 = state.elapsed.toFixed(2);
+          document.getElementById('tele-0100').textContent = state.t100 + ' s';
+        }
+        if (state.t200 === null && state.speed >= 200) {
+          state.t200 = state.elapsed.toFixed(2);
+          document.getElementById('tele-0200').textContent = state.t200 + ' s';
+        }
+
+        updateGaugeUI(st);
+
+        if (state.screen === 'test' && (isGas || state.speed > 0.1)) {
+          state.animFrame = requestAnimationFrame(tick);
+        } else {
+          state.animFrame = null;
+        }
+      };
+      state.animFrame = requestAnimationFrame(tick);
+    }
+
+    function updateGaugeUI(st) {
+      const spd = Math.round(state.speed);
+      document.getElementById('speed-display').textContent = spd;
+      document.getElementById('mph-display').textContent = Math.round(spd * 0.621371) + ' MPH';
+
+      // Arco do velocímetro (máximo visual 450 km/h)
+      const pct = Math.min(1, state.speed / Math.max(320, st.vmax * 1.1));
+      document.getElementById('speed-arc').setAttribute('stroke-dasharray', `${pct * 433} 580`);
+
+      // Marcha e RPM simulados
+      const maxGears = 6;
+      const gearSpan = st.vmax / maxGears;
+      const currentGear = spd === 0 ? 0 : Math.min(maxGears, Math.floor(state.speed / gearSpan) + 1);
+      document.getElementById('gear-display').textContent = currentGear === 0 ? 'NEUTRO' : `${currentGear}ª MARCHA`;
+
+      let rpm = 900;
+      if (currentGear > 0) {
+        const gearMin = (currentGear - 1) * gearSpan;
+        const gearProgress = Math.min(1, (state.speed - gearMin) / gearSpan);
+        rpm = currentGear === maxGears
+          ? Math.round(3200 + gearProgress * 4600)
+          : Math.round(3500 + gearProgress * 4300);
+      }
+      document.getElementById('rpm-display').textContent = rpm + ' RPM';
+      const rpmBar = document.getElementById('rpm-bar');
+      rpmBar.style.width = Math.min(100, (rpm / 8000) * 100) + '%';
+      rpmBar.classList.toggle('shift-flash', rpm > 7400);
+    }
+
+    // ==================== TELA 4: ORÇAMENTO FINAL ====================
+    function renderReportScreen() {
+      const st = getProjectStats();
+      document.getElementById('rep-car-title').textContent = `Orçamento: ${st.base.name}`;
+
+      // Botões de Tier
+      ['budget', 'mid', 'premium'].forEach(t => {
+        const btn = document.getElementById('tier-' + t);
+        btn.className = t === state.priceTier
+          ? 'tier-btn px-3 py-1.5 rounded-lg font-bold transition bg-emerald-600 text-white'
+          : 'tier-btn px-3 py-1.5 rounded-lg font-medium transition text-slate-400 hover:text-white';
+      });
+
+      document.getElementById('btn-currency').textContent = state.currency === 'BRL' ? 'Moeda: BRL (R$)' : 'Moeda: USD ($)';
+
+      document.getElementById('rep-parts-cost').textContent = formatMoney(st.costs.parts);
+      document.getElementById('rep-labor-cost').textContent = formatMoney(st.costs.labor);
+      document.getElementById('rep-dyno-cost').textContent = formatMoney(st.costs.dyno);
+      document.getElementById('rep-total-cost').textContent = formatMoney(st.costs.total);
+
+      // Comparativo
+      document.getElementById('cmp-hp').textContent = `${st.base.hp} cv → ${st.hp} cv`;
+      document.getElementById('cmp-tq').textContent = `${st.base.torque} → ${st.torque} kgfm`;
+      document.getElementById('cmp-weight').textContent = `${st.base.weight} → ${st.weight} kg`;
+      document.getElementById('cmp-pw').textContent = `${(st.base.weight / st.base.hp).toFixed(1)} → ${(st.weight / st.hp).toFixed(1)} kg/cv`;
+      document.getElementById('cmp-0100').textContent = `${st.zeroTo100} s`;
+      document.getElementById('cmp-vmax').textContent = `${st.base.vmax} → ${st.vmax} km/h`;
+
+      // Lista detalhada
+      const mult = state.priceTier === 'budget' ? 0.65 : state.priceTier === 'premium' ? 1.85 : 1.0;
+      const listEl = document.getElementById('rep-items-list');
+      if (st.installed.length === 0) {
+        listEl.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">Nenhuma modificação instalada ainda. O carro está 100% original!</div>`;
+      } else {
+        listEl.innerHTML = st.installed.map(m => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800/80 text-sm">
+            <div>
+              <div class="font-semibold text-white">${m.name}</div>
+              <div class="text-xs text-slate-400">${m.cat} • ${m.desc}</div>
+            </div>
+            <div class="font-mono font-bold text-emerald-400 whitespace-nowrap ml-3">
+              ${formatMoney(Math.round(m.price * mult))}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function setPriceTier(tier) {
+      state.priceTier = tier;
+      renderReportScreen();
+      updateHUD();
+    }
+
+    function toggleCurrency() {
+      state.currency = state.currency === 'BRL' ? 'USD' : 'BRL';
+      renderReportScreen();
+      updateHUD();
+    }
+
+    function copyReport() {
+      const st = getProjectStats();
+      const mult = state.priceTier === 'budget' ? 0.65 : state.priceTier === 'premium' ? 1.85 : 1.0;
+      const lines = [
+        `=== PROJETO AUTOMOTIVO: ${st.base.name.toUpperCase()} ===`,
+        `Potência: ${st.base.hp} cv -> ${st.hp} cv`,
+        `Torque: ${st.base.torque} kgfm -> ${st.torque} kgfm`,
+        `Peso: ${st.base.weight} kg -> ${st.weight} kg`,
+        `Velocidade Máxima Estimada: ${st.vmax} km/h (0-100 km/h em ${st.zeroTo100}s)`,
+        ``,
+        `PEÇAS E MODIFICAÇÕES (${st.installed.length}):`,
+        ...st.installed.map(m => `- ${m.name}: ${formatMoney(Math.round(m.price * mult))}`),
+        ``,
+        `Peças: ${formatMoney(st.costs.parts)}`,
+        `Mão de Obra: ${formatMoney(st.costs.labor)}`,
+        `Acerto Dinamômetro: ${formatMoney(st.costs.dyno)}`,
+        `INVESTIMENTO TOTAL: ${formatMoney(st.costs.total)}`
+      ];
+      navigator.clipboard.writeText(lines.join('\n'));
+      const btn = document.getElementById('btn-copy');
+      btn.innerHTML = '✓ Orçamento Copiado!';
+      setTimeout(() => {
+        btn.innerHTML = '<i data-lucide="copy" class="w-4 h-4"></i> Copiar Orçamento';
+        lucide.createIcons();
+      }, 2000);
+    }
+
+    // Inicialização
+    setScreen('garage');
+  </script>
+</body>
+</html>
